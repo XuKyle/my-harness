@@ -1,0 +1,11 @@
+[project]
+name = "my-harness"
+version = "0.1.0"
+description = "跟着 learn-claude-code s01→s20 自己重写一个 agent harness"
+requires-python = ">=3.10"
+dependencies = [
+    "openai>=1.40,<2",
+]
+
+[tool.uv]
+package = false

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>自建 Agent Harness 参考与学习指南</title>
+<style>
+  :root{
+    --bg:#f5f7fb; --card:#ffffff; --card2:#eef2f8; --line:#dde3ed;
+    --text:#1b2029; --muted:#5c6675; --accent:#1f6feb; --accent2:#0f766e;
+    --warn:#b45309; --danger:#c02626; --code:#f0f3f8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.7;font-size:15px}
+  .wrap{max-width:960px;margin:0 auto;padding:48px 28px 80px}
+  header{border-bottom:1px solid var(--line);padding-bottom:24px;margin-bottom:32px}
+  h1{font-size:28px;margin:0 0 8px;letter-spacing:.3px}
+  .sub{color:var(--muted);font-size:14px}
+  h2{font-size:20px;margin:44px 0 14px;padding-left:12px;border-left:3px solid var(--accent)}
+  h3{font-size:16px;margin:24px 0 8px;color:var(--accent2)}
+  p{margin:8px 0}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code{background:var(--code);border:1px solid var(--line);padding:1px 6px;border-radius:4px;font-size:13px;
+    font-family:"SF Mono",Consolas,Monaco,monospace;color:#0b3d91}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:18px 20px;margin:14px 0;box-shadow:0 1px 2px rgba(16,24,40,.04),0 6px 16px rgba(16,24,40,.05)}
+  .card h3{margin-top:0}
+  .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:20px;
+    border:1px solid var(--line);color:var(--muted);margin-right:6px;background:#f8fafc}
+  .tag.py{color:#047857;border-color:#a7e0cb;background:#ecfdf5}
+  .tag.ts{color:#a16207;border-color:#f0d9a8;background:#fffbeb}
+  .tag.rs{color:#b4530a;border-color:#f3c9a8;background:#fff7ed}
+  .tag.java{color:#6d28d9;border-color:#d9ccf5;background:#f5f0ff}
+  ul{margin:8px 0;padding-left:22px}
+  li{margin:4px 0}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px;background:var(--card)}
+  th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+  th{background:var(--card2);color:var(--accent2);font-weight:600}
+  .note{background:#fffbeb;border-left:3px solid var(--warn);padding:12px 16px;
+    border-radius:0 8px 8px 0;margin:14px 0;color:#6b4e12}
+  .note.danger{background:#fef2f2;border-color:var(--danger);color:#8a1f1f}
+  .step{display:flex;gap:14px;margin:12px 0;align-items:flex-start}
+  .step .n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--accent);
+    color:#ffffff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px}
+  .step .b{flex:1}
+  .step .b strong{color:var(--accent2)}
+  footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:13px}
+  .kbd{font-family:monospace;background:var(--code);border:1px solid var(--line);padding:1px 5px;border-radius:3px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>自建 Agent Harness：开源参考与学习指南</h1>
+  <div class="sub">Agent = 模型 + harness &nbsp;·&nbsp; 模型负责决策，harness 负责其余一切：循环、工具、权限、上下文、沙箱、评测</div>
+</header>
+
+<h2>0. 先想清楚：harness 是什么</h2>
+<p>一个 harness 就是把 LLM 变成 agent 的“外壳”与“发动机”：</p>
+<ul>
+  <li><strong>运行循环</strong>：调模型 → 执行工具 → 把结果喂回去，直到给出最终答案</li>
+  <li><strong>工具与权限</strong>：模型能做什么、不能做什么，哪些操作要人工确认</li>
+  <li><strong>上下文管理</strong>：注入、压缩、记忆、跨会话交接</li>
+  <li><strong>规划与拆解</strong>：todo、子 agent、多 agent 协作、长任务交接</li>
+  <li><strong>验证与评测</strong>：怎么判断它真的做对了</li>
+</ul>
+<div class="note">Claude Code、Codex CLI、Cursor Agent 本质上都是 harness。你要做的就是自己的一个版本。<br>
+核心事实：<strong>能跑的 demo 100 行就够；敢放进真实代码库天天用的 harness，80% 的复杂度都在 while 循环之外。</strong></div>
+
+<h2>1. 值得读源码的开源项目（从薄到厚）</h2>
+
+<h3>① 极简内核 —— 先读这个，一晚上读完</h3>
+<div class="card">
+  <h3>mini-swe-agent <span class="tag py">Python</span><span class="tag">~100 行</span></h3>
+  <p>SWE-bench 上能跑出不错成绩的极简 agent，就是 <code>while</code> 循环 + bash 工具。最适合当“最小可抄骨架”。</p>
+</div>
+<div class="card">
+  <h3>learn-claude-code <span class="tag py">Python</span><span class="tag">20 章</span></h3>
+  <p>shareAI-lab 出品。从约 100 行 agent loop 一路搭到多 agent 平台，每章附 Claude Code 源码对照（如 <code>query.ts</code>）。目前最系统的“手把手重造 harness”教程，建议当主线。</p>
+  <p><strong>在线文档（学习路径）：</strong><a href="https://learn.shareai.run/zh/timeline/">https://learn.shareai.run/zh/timeline/</a><br>
+     <strong>源码仓库：</strong><a href="https://github.com/shareAI-lab/learn-claude-code"><code>git@github.com:shareAI-lab/learn-claude-code.git</code></a><br>
+     仓库克隆：<code>git clone git@github.com:shareAI-lab/learn-claude-code.git</code></p>
+</div>
+
+<h3>learn-claude-code 学习路径 s01–s20（渐进式 harness 设计）</h3>
+<p>共 20 个阶段，按“工具与执行 → 规划与协调 → 记忆管理 → 并发 → 多 Agent 平台”分层推进，代码量从 102 行增长到 1708 行，工具数从 1 个增长到 32 个。每阶段自带可运行代码，建议按顺序手敲一遍。</p>
+<table>
+  <tr><th>阶段</th><th>主题</th><th>核心观点</th><th>规模</th></tr>
+  <tr><td><a href="https://learn.shareai.run/zh/s01/">s01</a></td><td><strong>Agent Loop</strong><br>工具与执行</td><td>最小可用 agent 就是一个循环：调模型 → 跑工具 → 回喂结果</td><td>102 行 / 1 工具</td></tr>
+  <tr><td><a href="https://learn.shareai.run/zh/s02/">s02</a></td><td><strong>Tool Use</strong><br>工具与执行</td><td>循环保持不变，能力通过 dispatch 表注册进来</td><td>135 行 / 5 工具</td></tr>
+  <tr><td><a href="https://learn.shareai.run/zh/s03/">s03</a></td><td><strong>Permission</strong><br>工具与执行</td><td>危险操作必须在 shell 执行前有 harness 决策点</td><td>180 行 / 5 工具</td></tr>
+  <tr><td><a href="https://learn.shareai.run/zh/s04/">s04</a></td><td><strong>Hooks</strong><br>工具与执行</td><td>横切行为挂在循环外围，而不是揉进循环里</td><td>232 行 / 5 工具</td></tr>
+  <tr><td><a href="https://learn.shareai.run/zh/s05/">s05</a></td><td><strong>TodoWrite</strong><br>规划与协调</td><td>显式计划让长任务可见、可纠偏</td><td>236 行 / 6 工具</td></tr>
+  <tr><td><a href="https://learn.shareai.run/zh/s06/">s06</a></td><td><strong>Subagent</strong><br>规划与协调</td><td>子 agent 给子任务独立消息历史，主线程不被污染</td><td>304 行 / 7 工具</td></tr>
+  <tr><td><a href="https://learn.shareai.run/zh/s07/">s07</a></td><td><strong>Skill Loading</strong><br>规划与协调</td><td>只在该任务真正需要时才注入专门知识</td><td>335 行 / 8 工具</td></tr>
+  <tr><td><a href="https://learn.shareai.run/zh/s08/">s08</a></td><td><strong>Context Compact</strong><br>记忆管理</td><td>窗口拥挤时，压缩让对话继续可用</td><td>414 行 / 9 工具</td></tr>
+  <tr><td><a href="https://learn.shareai.run/zh/s09/">s09</a></td><td><strong>Memory</strong><br>记忆管理</td><td>有些事实必须活过摘要与后续会话</td><td>528 行 / 6 工具</td></tr>
+  <tr><td><a href="https://learn.shareai.run/zh/s10/">s10</a></td><td><strong>System Prompt</strong><br>规划与协调</td><td>系统提示是策略、工具、技能、上下文运行时拼装出来的产物</td><td>166 行 / 3 工具</td></tr>
+  <tr><td><a href="https://learn.shareai.run/zh/s11/">s11</a></td><td><strong>Error Recovery</strong><br>规划与协调</td><td>健壮的 harness 会分类失败，并判断哪种重试值得做</td><td>287 行 / 3 工具</td></tr>
+  <tr><td><a href="https://learn.shareai.run/zh/s12/">s12</a></td><td><strong>Task System</strong><br>多 Agent 平台</td><td>任务图把模糊目标变成有序、可观测的工作</td><td>297 行 / 8 工具</td></tr>
+  <tr><td><a href="https://learn.shareai.run/zh/s13/">s13</a></td><td><strong>Background Tasks</strong><br>并发</td><td>慢操作放后台，agent 继续推理</td><td>379 行 / 8 工具</td></tr>
+  <tr><td><a href="https://learn.shareai.run/zh/s14/">s14</a></td><td><strong>Cron Scheduler</strong><br>并发</td><td>周期性工作应由 harness 产生，而不是靠模型记忆</td><td>645 行 / 11 工具</td></tr>
+  <tr><td><a href="https://learn.shareai.run/zh/s15/">s15</a></td><td><strong>Agent Teams</strong><br>多 Agent 平台</td><td>常驻队友让工作并行推进，不必把每个念头塞进一个上下文</td><td>745 行 / 14 工具</td></tr>
+  <tr><td><a href="https://learn.shareai.run/zh/s16/">s16</a></td><td><strong>Team Protocols</strong><br>多 Agent 平台</td><td>多 agent 需要显式消息契约，而不是“感觉”</td><td>709 行 / 15 工具</td></tr>
+  <tr><td><a href="https://learn.shareai.run/zh/s17/">s17</a></td><td><strong>Autonomous Agents</strong><br>多 Agent 平台</td><td>队友能自己发现并认领任务时才真正有用</td><td>648 行 / 15 工具</td></tr>
+  <tr><td><a href="https://learn.shareai.run/zh/s18/">s18</a></td><td><strong>Worktree Isolation</strong><br>多 Agent 平台</td><td>并行 agent 既需要隔离的会话，也需要隔离的文件系统</td><td>802 行 / 18 工具</td></tr>
+  <tr><td><a href="https://learn.shareai.run/zh/s19/">s19</a></td><td><strong>MCP Tools</strong><br>多 Agent 平台</td><td>外部服务可通过标准发现与调用协议变成 agent 工具</td><td>835 行 / 23 工具</td></tr>
+  <tr><td><a href="https://learn.shareai.run/zh/s20/">s20</a></td><td><strong>Comprehensive Agent</strong><br>多 Agent 平台</td><td>最终 harness 仍是一个循环，只是被生产级系统包围</td><td>1708 行 / 32 工具</td></tr>
+</table>
+<div class="note">配套站点还有<a href="https://learn.shareai.run/zh/compare/">版本对比</a>与<a href="https://learn.shareai.run/zh/layers/">架构层</a>两页，适合在读完 s20 后横向对照不同 harness 的实现差异。</div>
+
+<h3>② 生产级 coding harness —— 重点读架构</h3>
+<div class="card">
+  <h3>Claude Code / Agent SDK <span class="tag ts">TypeScript</span></h3>
+  <ul>
+    <li>agent loop 已文档化：5 阶段循环、<code>max_turns</code> / <code>max_budget_usd</code>、流式消息类型</li>
+    <li>Agent SDK（Python + TS）把同一套 loop + 工具 + 上下文管理暴露成库</li>
+    <li>沙箱：Seatbelt(macOS) / bubblewrap+seccomp(Linux)，网络走 socat 代理</li>
+  </ul>
+</div>
+<div class="card">
+  <h3>Codex CLI <span class="tag rs">Rust</span><span class="tag">Apache-2.0</span></h3>
+  <p>沙箱模式 × 审批策略矩阵、AGENTS.md 约定、自动 review agent。<strong>“安全模型”部分最好的参考。</strong></p>
+</div>
+<div class="card">
+  <h3>OpenCode / Gemini CLI <span class="tag ts">TypeScript</span></h3>
+  <p>都开源码。OpenCode 状态机清晰（steps / subtask / compaction）；Gemini CLI 沙箱方案最全（Seatbelt / Docker / gVisor / LXC 五种）。</p>
+</div>
+<div class="card">
+  <h3>DeepSeek Harness (DSH)</h3>
+  <p>“Everything is a Plugin”架构，模型 / 工具 / 沙箱 / 循环 / UI 全是可替换插件。适合学“怎么把 harness 做成插件化运行时”。可接入模型层 / Agent 层 / 工具层三个深度。</p>
+</div>
+
+<h3>③ 通用 agent harness / 框架 —— 挑一个当底座</h3>
+<table>
+  <tr><th>项目</th><th>定位</th><th>什么时候选</th></tr>
+  <tr><td><strong>Deep Agents</strong> <span class="tag py">MIT</span></td><td>开箱即用 harness，自带文件系统、子 agent、Skills、记忆、上下文压缩</td><td>想快速有一个能力完整的 agent</td></tr>
+  <tr><td><strong>LangGraph</strong> <span class="tag py">MIT</span></td><td>有状态图运行时，断点恢复、human-in-loop 最成熟</td><td>长任务、可中断恢复、复杂状态流转</td></tr>
+  <tr><td><strong>AgentScope 2.0</strong> <span class="tag java">Java/Python</span></td><td>明确重定位为“通用 Harness”，任务推进 / 上下文组织 / 受控执行三层讲得清楚</td><td>企业向、服务化、多租户隔离</td></tr>
+  <tr><td><strong>OpenHands / SWE-agent</strong></td><td>完整 SWE agent 产品，重但完整</td><td>后期对照“能干活的全栈 harness 长啥样”</td></tr>
+</table>
+<div class="note">选型建议：想“小而可控” fork mini-swe-agent 或 DeepAgents；想“企业可恢复”用 LangGraph 或 AgentScope；想学“安全沙箱和权限矩阵”精读 Codex CLI + Claude Code 文档。</div>
+
+<h2>2. 需要学的东西（按模块）</h2>
+
+<h3>① LLM 协议层</h3>
+<ul>
+  <li>tool use / function calling 的 schema 与 <code>tool_use</code> ↔ <code>tool_result</code> 配对协议</li>
+  <li>流式 SSE、reasoning 字段、<code>stop_reason</code>、prompt caching</li>
+  <li>retry / 指数退避 / AbortSignal、多 provider 抽象（Anthropic / OpenAI-compatible / vLLM）</li>
+</ul>
+<div class="note danger">最容易踩坑：中断 / 拒绝时必须给被跳过的 <code>tool_use</code> 补齐合成 <code>tool_result</code>（<code>isError:true</code>），否则下一轮请求直接 400。</div>
+
+<h3>② Agent 循环与编排</h3>
+<ul>
+  <li>主循环 <code>while stop_reason == tool_use</code>、步数 / 预算上限、DoomLoop 检测</li>
+  <li>只读工具并发、写操作串行屏障</li>
+  <li>todo / plan、子 agent 委派、worktree 隔离</li>
+  <li>长任务进度文件交接：<code>feature_list.json</code> / <code>progress.txt</code> / <code>init.sh</code></li>
+</ul>
+
+<h3>③ 上下文工程（最核心的差异化能力）</h3>
+<ul>
+  <li>分层注入：system / AGENTS.md / skills / 召回记忆，不要全塞进窗口</li>
+  <li>压缩要保留<strong>决策、约束、未完成事项、文件路径</strong>，丢掉重复工具输出</li>
+  <li>大输出落盘（&gt;32KB 外部化）、prompt-cache 友好的剪枝</li>
+</ul>
+<div class="note">压缩丢错信息，比重开一个窗口更贵。</div>
+
+<h3>④ 工具、MCP 与 Skills</h3>
+<ul>
+  <li>MVTS 最小可行工具集：先跑通 read / write / edit / glob / grep / bash</li>
+  <li>MCP 协议（跨进程工具）、Agent Skills（把“一类任务的做法”打包成可加载指令 / 脚本）</li>
+  <li>工具集不是越多越好：职责单一、参数清晰、错误可解释</li>
+</ul>
+
+<h3>⑤ 安全与沙箱（demo 与产品的分水岭）</h3>
+<ul>
+  <li>fail-closed 默认拒绝；AST 级 bash 审查（别用正则，<code>sh -c</code> / 变量拼接 / 子 shell 都绕得过）</li>
+  <li>写前 diff + 快照 / undo；物理删除命令（rm / unlink / git clean）永久硬禁</li>
+  <li>沙箱梯度：Docker → gVisor / Firecracker microVM → OS 级 Seatbelt / bubblewrap+seccomp</li>
+  <li>最小权限、审批门（删除 / 发送 / 部署）、审计轨迹</li>
+</ul>
+<div class="note danger">提示注入不靠“让模型别听”解决，靠权限与沙箱兜底：模型可以被骗，但沙箱不能让它越权。</div>
+
+<h3>⑥ 状态、持久化与恢复</h3>
+<ul>
+  <li>状态机可序列化落库、checkpoint、断点续跑</li>
+  <li>跨会话记忆（MEMORY.md / 自动提炼事实）</li>
+</ul>
+
+<h3>⑦ 评测与可观测（最后做，但决定你能不能迭代）</h3>
+<ul>
+  <li>trace 记录：TTFT / token / cache 命中率 / 工具调用</li>
+  <li>JSONL 轨迹零网络回放、evals 集、消融实验（一次拆一个组件看效果）</li>
+  <li>把生成和评估分开（agent 自评偏宽松）</li>
+</ul>
+
+<h2>3. 建议动手顺序（约 8–12 周业余时间）</h2>
+<div class="step"><div class="n">1</div><div class="b"><strong>第 1 周 · 跑通内核</strong>：跑 mini-swe-agent / learn-claude-code s01，确认 API 通，抽象出 provider 层。</div></div>
+<div class="step"><div class="n">2</div><div class="b"><strong>第 2–3 周 · v0.1</strong>：主循环 + 五工具 + 权限确认 + 步数上限。目标：能在终端改文件、跑命令。</div></div>
+<div class="step"><div class="n">3</div><div class="b"><strong>第 4–5 周 · 上下文</strong>：加 AGENTS.md 注入、上下文压缩、大输出落盘、子 agent。</div></div>
+<div class="step"><div class="n">4</div><div class="b"><strong>第 6–7 周 · 安全</strong>：接沙箱（先 Docker）、fail-closed 权限、写前快照 / undo、审批门。</div></div>
+<div class="step"><div class="n">5</div><div class="b"><strong>第 8–9 周 · 生态</strong>：接 MCP、Skills、长任务进度文件、断点恢复。</div></div>
+<div class="step"><div class="n">6</div><div class="b"><strong>第 10–12 周 · 评测闭环</strong>：建 20 条小评测集 + trace 查看器，做消融，写对比报告。</div></div>
+
+<h2>4. 每个模块要交付的东西</h2>
+<table>
+  <tr><th>阶段</th><th>产出</th><th>验收标准</th></tr>
+  <tr><td>v0.1 核心循环</td><td>CLI agent，能读写文件 / 执行命令</td><td>带权限确认，不确认不执行</td></tr>
+  <tr><td>v0.2 上下文与规划</td><td>能列计划、派子 agent、自动压缩、跨会话记忆</td><td>长对话不爆窗口，偏好能记住</td></tr>
+  <tr><td>v0.3 长任务与生态</td><td>接 MCP、能跑长任务并会话交接</td><td>中断后可续跑</td></tr>
+  <tr><td>v0.4 评测与观测</td><td>评测报告 + trace 可视化</td><td>用通过率而不是“体感”衡量</td></tr>
+</table>
+
+<h2>5. 评估一个 harness 的七个维度</h2>
+<ul>
+  <li><strong>架构开放性</strong>：插件机制是否完备，核心能力是否也插件化</li>
+  <li><strong>安全模型</strong>：沙箱隔离强度、权限分级、操作审计</li>
+  <li><strong>上下文与记忆效率</strong>：压缩 / 检索策略、token 成本可控</li>
+  <li><strong>模型无关性</strong>：多模型切换与故障降级</li>
+  <li><strong>可观测性</strong>：执行轨迹记录与回放</li>
+  <li><strong>编排上限</strong>：能否支撑多 agent 与长任务（数十分钟级）</li>
+  <li><strong>生态活跃度</strong>：插件与社区是否持续演进</li>
+</ul>
+
+<h2>6. 一句话总结</h2>
+<p><strong>写一个能跑通 Demo 的 agent 只要一百行代码；但要做一个敢放进自己真实代码库、天天用来干活的 Agent Harness，80% 的工程复杂度都在 while 循环之外。</strong>先抄极简实现跑通，再对照生产级实现逐个补模块，用评测驱动迭代，别追求一步到位。</p>
+
+<footer>
+  本文档为学习路径整理，项目特性以各官方仓库最新文档为准。&nbsp;·&nbsp;
+  建议主线：<code>learn-claude-code</code> 教程 + <code>mini-swe-agent</code> 骨架 + <code>Codex CLI</code> 安全模型参考。
+</footer>
+</div>
+</body>
+</html>
