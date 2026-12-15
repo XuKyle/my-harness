@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>s01 Agent Loop · 章节总结</title>
+<style>
+  :root{
+    --bg:#f5f7fb; --card:#ffffff; --card2:#eef2f8; --line:#dde3ed;
+    --text:#1b2029; --muted:#5c6675; --accent:#1f6feb; --accent2:#0f766e;
+    --warn:#b45309; --danger:#c02626; --code:#f0f3f8;
+    --ok:#047857;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.75;font-size:15px}
+  .wrap{max-width:980px;margin:0 auto;padding:48px 28px 90px}
+  header{border-bottom:1px solid var(--line);padding-bottom:24px;margin-bottom:36px}
+  .kicker{font-size:12px;letter-spacing:1.5px;color:var(--accent);font-weight:700;
+    text-transform:uppercase;margin-bottom:10px}
+  h1{font-size:30px;margin:0 0 10px;letter-spacing:.3px}
+  .sub{color:var(--muted);font-size:14px}
+  h2{font-size:21px;margin:52px 0 16px;padding-left:12px;border-left:3px solid var(--accent)}
+  h3{font-size:16px;margin:26px 0 10px;color:var(--accent2)}
+  p{margin:10px 0}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code{background:var(--code);border:1px solid var(--line);padding:1px 6px;border-radius:4px;
+    font-size:13px;font-family:"SF Mono",Consolas,Monaco,monospace;color:#0b3d91}
+  pre{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px;
+    overflow-x:auto;font-size:13px;line-height:1.6;margin:14px 0;
+    box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  pre code{background:none;border:none;padding:0;color:#243b53;font-size:13px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:20px 22px;margin:16px 0;
+    box-shadow:0 1px 2px rgba(16,24,40,.04),0 8px 20px rgba(16,24,40,.05)}
+  .card h3{margin-top:0}
+  .note{background:#fffbeb;border-left:3px solid var(--warn);padding:14px 18px;
+    border-radius:0 8px 8px 0;margin:18px 0;color:#6b4e12}
+  .note.danger{background:#fef2f2;border-color:var(--danger);color:#8a1f1f}
+  .note.ok{background:#ecfdf5;border-color:var(--ok);color:#065f46}
+  .note strong{font-weight:700}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;background:var(--card)}
+  th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+  th{background:var(--card2);color:var(--accent2);font-weight:600}
+  tbody tr:nth-child(even){background:#fafbfd}
+  .tag{display:inline-block;font-size:12px;padding:2px 9px;border-radius:20px;
+    border:1px solid var(--line);color:var(--muted);margin-right:6px;background:#f8fafc}
+  .tag.py{color:#047857;border-color:#a7e0cb;background:#ecfdf5}
+  .tag.js{color:#a16207;border-color:#f0d9a8;background:#fffbeb}
+  .tag.go{color:#0e7490;border-color:#a5d8e6;background:#ecfeff}
+  ul{margin:10px 0;padding-left:22px}
+  li{margin:6px 0}
+  .loopviz{display:flex;align-items:center;justify-content:center;gap:10px;
+    flex-wrap:wrap;margin:26px 0;padding:22px;background:var(--card);
+    border:1px solid var(--line);border-radius:12px}
+  .node{background:var(--card2);border:1px solid var(--line);border-radius:10px;
+    padding:12px 18px;text-align:center;min-width:96px}
+  .node b{display:block;font-size:14px}
+  .node span{font-size:12px;color:var(--muted)}
+  .arrow{color:var(--accent);font-size:20px;font-weight:700}
+  .backedge{font-size:12px;color:var(--accent2);text-align:center;margin-top:-6px}
+  .num{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;
+    border-radius:50%;background:var(--accent);color:#fff;font-size:13px;font-weight:700;
+    margin-right:8px;flex:none}
+  .steps{counter-reset:s}
+  .steps>li{list-style:none;position:relative;padding-left:34px;margin:14px 0}
+  .steps>li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:2px;
+    width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;
+    font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  footer{margin-top:64px;padding-top:22px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:13px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+  @media(max-width:720px){.two{grid-template-columns:1fr}}
+  .toc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 22px}
+  .toc ol{margin:8px 0;padding-left:20px}
+  .toc a{color:var(--text)}
+  .toc a:hover{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">s01 · 工具与执行</div>
+  <h1>Agent Loop：一个循环 + 一个 bash 工具</h1>
+  <div class="sub">
+    102 行代码 · 1 个工具 · 本文件是对第 1 章的完整复盘
+  </div>
+</header>
+
+<div class="toc">
+  <strong>本页内容</strong>
+  <ol>
+    <li><a href="#problem">模型能输出命令，但不会自己跑</a></li>
+    <li><a href="#loop">核心：那个 while 循环</a></li>
+    <li><a href="#message">唯一的「记忆」是 messages 列表</a></li>
+    <li><a href="#judge">怎么判断「模型说完了」</a></li>
+    <li><a href="#tool">工具的两种形状：菜单 vs 点单</a></li>
+    <li><a href="#name">为什么叫 bash？它真的跑 bash 吗</a></li>
+    <li><a href="#ownership">执行权始终在 harness 手里</a></li>
+    <li><a href="#pain">这一章故意留下的四个痛点</a></li>
+    <li><a href="#takeaway">该记住的七件事</a></li>
+  </ol>
+</div>
+
+<h2 id="problem">1. 问题的起点</h2>
+<p>你对模型说：「帮我看看目录下有哪些文件」。</p>
+<p>模型能返回一段文字，甚至能返回一条 <code>ls</code> 命令。但它<strong>输出完就停了</strong>——它不会自己执行，也看不到执行结果，更不会根据结果继续推理。</p>
+<p>以前你只能手动：跑一遍命令 → 把输出粘回对话框 → 等下一个命令 → 再跑一遍……<strong>你自己就是那个中间层。</strong></p>
+<div class="note">
+  s01 要做的全部事情：<strong>把这个中间层自动化。</strong>不是让模型变聪明，是给它装一个能「持续行动」的外壳。
+</div>
+
+<h2 id="loop">2. 核心：那个 while 循环</h2>
+
+<div class="loopviz">
+  <div class="node"><b>User</b><span>你输入的问题</span></div>
+  <div class="arrow">→</div>
+  <div class="node"><b>LLM</b><span>决定：说话 or 干活</span></div>
+  <div class="arrow">→</div>
+  <div class="node"><b>Tool</b><span>真正执行命令</span></div>
+</div>
+<div class="backedge">↑ 把执行结果喂回去，循环继续，直到模型不再调用工具 ↑</div>
+
+<pre><code>while True:
+    response = LLM(messages, tools)          # ① 问模型
+    messages.append(assistant 回复)           # ② 记下它说了什么
+    if 没有 tool_call:
+        break                                # ③ 说完了，退出
+    执行工具，收集结果                          # ④ 干活
+    messages.append(结果)                     # ⑤ 喂回去</code></pre>
+
+<p>就这五步。<strong>后面 19 章所有的机制，都是往这五步周围加东西，循环本身永远不变。</strong></p>
+
+<div class="note ok">
+  <strong>核心认知：</strong>循环不负责「聪明」。模型负责决策（要不要干活、干什么），harness 负责执行（干了就跑、结果喂回去）。
+</div>
+
+<h2 id="message">3. 唯一的「记忆」是 messages 列表</h2>
+<p>这是整章最反直觉、也最重要的点：<strong>模型是无状态的。</strong>它不记得上一轮发生了什么。</p>
+<p>你之所以感觉它「记得」，是因为<strong>每一轮你都把整个列表重新发一遍</strong>。</p>
+
+<h3>走一遍真实的两轮</h3>
+<p>第 1 轮发出去时，列表只有 2 条：</p>
+<pre><code>[0] system    "你是终端里的 coding agent，用 bash 干活……"
+[1] user      "s01 目录里有哪些 py 文件"</code></pre>
+
+<p>模型看完，<strong>不回答</strong>，而是返回一个动作申请：</p>
+<pre><code>content    = ''                                  ← 没说话
+tool_calls = [bash{command: "find s01 -name '*.py'"}]   ← 但想干活</code></pre>
+
+<p>harness 把这次回复记进历史，再去执行，然后把结果也记进去。此刻列表变成 4 条：</p>
+<pre><code>[0] system
+[1] user
+[2] assistant   tool_calls=[id=call_abc, name=bash, args={"command":"find ..."}]
+[3] tool        tool_call_id=call_abc          ← 用 id 认领上面那次申请
+                content="s01/agent.py\ns01/tools.py..."</code></pre>
+
+<p>第 2 轮，把这 4 条<strong>完整重发</strong>。模型现在看得到「我申请了什么、命令返回了什么」，于是终于开口：</p>
+<pre><code>content    = "s01 目录下有 4 个 py 文件：……"
+tool_calls = []          ← 没有动作申请了</code></pre>
+
+<div class="note">
+  <strong>为什么数字会一直涨？</strong>因为每轮都重发全部历史。对话越长，每轮重发的 token 越多——
+  这就是后面 <strong>s08 上下文压缩</strong> 要解决的问题。
+</div>
+
+<h3>两个 id 必须对上</h3>
+<p><code>assistant.tool_calls[i].id</code> 和 <code>tool.tool_call_id</code> 必须是<strong>同一个字符串</strong>。</p>
+<ul>
+  <li>漏记 assistant 那条 → 模型不知道结果对应谁</li>
+  <li>id 对不上 → 服务端直接返回 400</li>
+  <li>一条申请却回了两条结果 → 同样 400</li>
+</ul>
+<p>这是新手 99% 的报错来源。<strong>一旦 400，第一件事是打印整个 messages，逐个核对 id。</strong></p>
+
+<h2 id="judge">4. 怎么判断「模型说完了」</h2>
+<p>关键这行：</p>
+<pre><code>tool_calls = message.tool_calls or []
+if not tool_calls:
+    return</code></pre>
+
+<p>实测两种真实返回：</p>
+<table>
+  <thead><tr><th>情况</th><th>content</th><th>tool_calls</th><th>bool</th></tr></thead>
+  <tbody>
+    <tr><td>要干活的</td><td><code>''</code> 空</td><td><code>[ChatCompletion...]</code></td><td><code>True</code></td></tr>
+    <tr><td>说完了</td><td><code>'是的，当前目录…'</code></td><td><strong><code>None</code></strong></td><td><code>False</code></td></tr>
+  </tbody>
+</table>
+
+<p><code>or []</code> 的唯一作用：把 <code>None</code> 统一成 <code>[]</code>，避免下面 <code>for</code> 迭代 <code>None</code> 报错。就这么简单。</p>
+
+<h3>为什么不判 content？</h3>
+<div class="note danger">
+  不可靠。有些模型会<strong>边说话边调工具</strong>——<code>content="我来看看目录…"</code> 同时 <code>tool_calls</code> 也有值。
+  你若判 <code>if not content: return</code>，就会把「话说了一半、活还没干」的循环错误地停掉。
+</div>
+<p><strong><code>tool_calls</code> 才是「有没有活要干」的唯一可靠信号。</strong></p>
+
+<h3>为什么不判 finish_reason？</h3>
+<p>官方用 <code>stop_reason</code>，但 OpenAI 兼容生态里它不稳：</p>
+<ul>
+  <li>不同后端取值不统一（<code>tool_calls</code> / <code>function_call</code> / <code>stop</code> 混着来）</li>
+  <li><code>finish_reason='length'</code> 撞到 <code>max_tokens</code> 时，工具调用可能已经生成完了，判它会漏</li>
+</ul>
+<p>原则：<strong>看数据本身（tool_calls），不看对数据的描述（finish_reason）。</strong>反正下一步就要遍历它。</p>
+
+<h2 id="tool">5. 工具的两种形状：菜单 vs 点单</h2>
+<p>这是最容易混的地方，一定要分清方向。</p>
+
+<div class="two">
+  <div class="card">
+    <h3>你 → 模型：菜单</h3>
+    <p><code>TOOLS</code> 你是递给模型的能力清单。</p>
+<pre><code>{
+  "type": "function",
+  "function": {
+    "name": "bash",
+    "description": "Run a shell command.",
+    "parameters": {          ← JSON Schema
+      "type": "object",
+      "properties": {
+        "command": {"type":"string"}
+      },
+      "required": ["command"]
+    }
+  }
+}</code></pre>
+    <p style="color:var(--muted);font-size:13px">有 <code>description</code>、<code>parameters</code>，没有 <code>id</code>。</p>
+  </div>
+  <div class="card">
+    <h3>模型 → 你：点单</h3>
+    <p><code>message.tool_calls</code> 是模型选的菜。</p>
+<pre><code>[
+  {
+    "id": "call_abc",       ← API 分配
+    "type": "function",
+    "function": {
+      "name": "bash",
+      "arguments": "{\"command\":\"ls\"}"
+      }
+  }
+]</code></pre>
+    <p style="color:var(--muted);font-size:13px">有 <code>id</code>、<code>arguments</code>，没有 <code>description</code>。</p>
+  </div>
+</div>
+
+<div class="note">
+  <strong>格式是协议定的，内容是咱们定的。</strong><code>type</code>/<code>function</code>/<code>parameters</code> 这几个 key 位置不能改，
+  但 <code>name</code> 和 <code>description</code> 随便写——<strong>而这才是模型行为的真正来源</strong>。
+</div>
+
+<h3>arguments 是字符串，不是对象</h3>
+<p>网络上传输的是这段 JSON <strong>文本</strong>：<code>'{"command":"ls"}'</code>，所以必须先解析：</p>
+<pre><code>command = json.loads(call.function.arguments or "{}").get("command", "")</code></pre>
+<p><code>or "{}"</code> 又是同一个套路：模型偶尔给空字符串，兜个底而已。</p>
+
+<h2 id="name">6. 为什么叫 bash？它真的跑 bash 吗</h2>
+<p>两个完全独立的事实，别混。</p>
+
+<h3>① <code>"bash"</code> 只是一个字符串标签</h3>
+<p>它出现在 <code>TOOLS</code> 的 <code>name</code> 字段里。模型看到清单写着 <code>name: "bash"</code>，就返回 <code>name: "bash"</code>。</p>
+<p>你把它改成 <code>"run_command"</code>，模型就会返回 <code>"run_command"</code>。<strong>它认的是你给的名字，不是 shell 名。</strong></p>
+<div class="note danger">
+  模型<strong>永远不可能</strong>「想出」zsh，因为你的清单里根本没有 zsh 这一项。它只能在给定清单里选。
+</div>
+
+<h3>② 真正执行的是 <code>shell=True</code>，它走 <code>/bin/sh</code></h3>
+<pre><code>subprocess.run(command, shell=True, ...)</code></pre>
+<p>POSIX 规定 <code>shell=True</code> 必须用 <code>/bin/sh</code>。所以在 macOS 上：</p>
+<table>
+  <thead><tr><th>你的登录 shell</th><th>工具实际用的</th></tr></thead>
+  <tbody>
+    <tr><td><code>/bin/zsh</code></td><td><code>/bin/sh</code>（实际落到 bash 3.2 的 POSIX 模式）</td></tr>
+  </tbody>
+</table>
+
+<div class="note">
+  所以要记住：<strong>agent 里不读你的 <code>~/.zshrc</code>。</strong>你在 zsh 里配的 alias、<code>setopt</code> 全都不生效。
+  这就是「本地能跑、agent 里不行」的根源。
+</div>
+
+<p>真想换解释器，得显式指定（注意传 list 后 <code>shell</code> 参数就失效了）：</p>
+<pre><code>subprocess.run(["zsh", "-c", command], capture_output=True, text=True, timeout=120)</code></pre>
+<div class="note ok">
+  <strong>建议保持 <code>/bin/sh</code>。</strong>它是跨平台标准，行为最可预测。用 zsh 会导致「同一句命令在 Linux 容器里炸掉」——
+  而 s18 之后要接沙箱，容器里根本没有 zsh。<strong>可移植性 &gt; 本地手感。</strong>
+</div>
+
+<h2 id="ownership">7. 执行权始终在 harness 手里</h2>
+<p>再强调一次这个链条：</p>
+<pre><code>你: [菜单] + [对话]  ──→  模型
+                              │
+模型: 「我要 bash, command="ls"」   ← 只是申请
+                              │
+你的代码: 真正 subprocess            ← 执行权在这里
+                              │
+                              └─ 结果 append 回 messages</code></pre>
+<p><strong>模型只产出「申请」，从不执行任何东西。</strong></p>
+<p>这正是 s03 要做权限门的原因：既然模型只是「提议」，那拦不拦就完全是你说了算。危险命令黑名单在 s01 只是个粗糙的字符串匹配，s03 会升级成真正的权限系统。</p>
+
+<h2 id="pain">8. 这一章故意留下的四个痛点</h2>
+<p>s01 刻意「不解决」问题，因为后面每章都靠这些痛点的动机推进。</p>
+<table>
+  <thead><tr><th>跑出来的现象</th><th>为什么留着</th><th>谁来解</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>只有 <code>bash</code>，读文件要 <code>cat</code>、写文件要 <code>echo &gt;</code>、找文件要 <code>find</code>，又丑又易错</td>
+      <td>让你先体会「一个工具不够用」</td>
+      <td><strong>s02 Tool Use</strong> 加 5 个真正的工具</td>
+    </tr>
+    <tr>
+      <td>危险命令只有粗暴字符串黑名单，<code>sh -c</code> / 变量拼接轻松绕过</td>
+      <td>粗糙版本足够教学，真权限留后</td>
+      <td><strong>s03 Permission</strong></td>
+    </tr>
+    <tr>
+      <td>工具返回几千行原始文本（比如搜到 <code>.venv</code> 里），全进上下文并每轮重发</td>
+      <td>让你亲眼看到「上下文被撑爆」</td>
+      <td><strong>s08 Context Compact</strong> 大输出落盘 / 压缩</td>
+    </tr>
+    <tr>
+      <td>模型选什么命令，完全取决于你写的 <code>description</code> 和 system prompt</td>
+      <td>引导你去控制它</td>
+      <td><strong>s10 System Prompt</strong> 运行时拼装</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="note">
+  所以<strong>不要现在去改 tools.py 加输出过滤</strong>。那会跨章抢跑，让你在 s08 时失去「啊原来是为了这个」的瞬间。
+</div>
+
+<h2 id="takeaway">9. 该记住的七件事</h2>
+<div class="card">
+  <ol class="steps">
+    <li><strong>Agent = 模型 + 循环外壳。</strong>模型负责决策，harness 负责执行和回喂。</li>
+    <li><strong>唯一的状态是 <code>messages</code> 列表。</strong>模型无记忆，每轮都重发全部历史。</li>
+    <li><strong>循环终止看 <code>tool_calls</code> 有没有值，不看 <code>content</code>、不看 <code>finish_reason</code>。</strong></li>
+    <li><strong>菜单和点单是两回事。</strong>你给 <code>TOOLS</code>（含 description），模型回 <code>tool_calls</code>（含 id + arguments）。</li>
+    <li><strong><code>arguments</code> 是 JSON 字符串</strong>，必须 <code>json.loads</code> 才能用。</li>
+    <li><strong>工具名只是标签，执行走 <code>/bin/sh</code>。</strong>不读 zsh 配置，跨平台才安全。</li>
+    <li><strong>模型从不执行，只提议。</strong>执行权、拦截权都在你的代码里。</li>
+  </ol>
+</div>
+
+<h3>跑通的标准</h3>
+<p>输入「列出 s01 目录里的 py 文件」，应该看到：</p>
+<ul>
+  <li>模型<strong>调用 bash</strong>，而不是自己编答案</li>
+  <li>工具结果回喂后，再给出最终总结</li>
+  <li>日志里每个 <code>assistant.tool_calls[i].id</code> 都有对应的 <code>tool.tool_call_id</code>，不多不少</li>
+</ul>
+
+<pre><code>uv run s01/agent.py "s01 目录里有哪些 py 文件"
+MAX_TURNS=20 uv run s01/agent.py "..."   # 小模型防死循环</code></pre>
+
+<div class="note ok">
+  <strong>下一步：</strong>s02 Tool Use。你会看到循环<strong>一个字都不用改</strong>，只是把「一个 if」换成注册表，然后加工具。
+  那一刻你就懂了 s01 为什么只给一个 bash——让你先感受「够用，但不够好用」。
+</div>
+
+<footer>
+  s01 Agent Loop · 章节复盘 &nbsp;·&nbsp;
+  主线：<code>learn-claude-code</code> &nbsp;·&nbsp;
+  协议：OpenAI Chat Completions（接本地 Ollama）&nbsp;·&nbsp;
+  控制流对齐官方 <code>s01_agent_loop/code.py</code>
+</footer>
+
+</div>
+</body>
+</html>
